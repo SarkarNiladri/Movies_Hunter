@@ -239,7 +239,8 @@
     .filter-group option { background: #151a28; }
 
     /* Clear Filters Button */
-    #clear-btn {
+    #clear-btn,
+    #series-clear-btn {
       padding: 10px 18px;
       border-radius: 10px;
       border: 1px solid var(--border-color);
@@ -255,11 +256,13 @@
       gap: 6px;
       height: 40px;
     }
-    #clear-btn:hover {
+    #clear-btn:hover,
+    #series-clear-btn:hover {
       border-color: rgba(239, 68, 68, 0.5);
       color: var(--danger);
       background: rgba(239, 68, 68, 0.08);
     }
+    #series-clear-btn svg,
     #clear-btn svg { width: 14px; height: 14px; }
 
         /* Clear Watchlist Button */
@@ -304,17 +307,20 @@
     #watchlist-count-text strong { color: var(--primary-hover); }
 
     /* Result Count */
-    #result-count { 
+    #result-count,
+    #series-result-count { 
       color: var(--text-muted); 
       margin-bottom: 24px; 
       font-size: 0.9rem; 
       text-align: center;
       font-weight: 500;
     }
+    #series-result-count strong,
     #result-count strong { color: var(--primary-hover); }
 
         /* Movie Grids (Discover + Watchlist) */
     #movie-list,
+    #series-list,
     #watchlist-list { 
       display: grid; 
       grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); 
@@ -454,6 +460,30 @@
       border-color: rgba(99, 102, 241, 0.15);
     }
     
+    .movie-meta .pill.series-pill {
+      background: rgba(16, 185, 129, 0.12);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.15);
+    }
+
+    /* Type badge (bottom-left of poster) for series cards */
+    .type-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(10, 14, 23, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      z-index: 2;
+    }
+
     .movie-info p { 
       font-size: 0.75rem; 
       color: #94a3b8; 
@@ -495,7 +525,8 @@
     }
 
     /* Load More Button */
-    #load-more-btn { 
+    #load-more-btn,
+    #series-load-more-btn { 
       display: block; 
       margin: 50px auto 20px; 
       padding: 16px 44px; 
@@ -510,12 +541,14 @@
       cursor: pointer; 
       transition: all 0.3s;
     }
-    #load-more-btn:hover { 
+    #load-more-btn:hover,
+    #series-load-more-btn:hover { 
       background: linear-gradient(135deg, var(--primary), #8b5cf6);
       border-color: transparent;
       transform: translateY(-2px);
       box-shadow: 0 6px 20px var(--primary-glow);
     }
+    #series-load-more-btn:disabled,
     #load-more-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
     /* Empty State */
@@ -587,16 +620,19 @@
       
       .filters { padding: 16px; gap: 12px; }
       .filter-group { flex: 1 1 calc(50% - 12px); min-width: 0; }
-      #clear-btn { flex: 1 1 100%; width: 100%; justify-content: center; }
+      #clear-btn,
+      #series-clear-btn { flex: 1 1 100%; width: 100%; justify-content: center; }
       
       #movie-list,
+      #series-list,
       #watchlist-list { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
       .movie-info { padding: 10px 12px 12px; }
       .movie-info h3 { font-size: 0.85rem; }
       .movie-info p { display: none; }
       .movie-meta { font-size: 0.68rem; }
       
-      #load-more-btn { width: 100%; padding: 15px; }
+      #load-more-btn,
+      #series-load-more-btn { width: 100%; padding: 15px; }
     }
   </style>
 </head>
@@ -619,6 +655,13 @@
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
         Discover
+      </button>
+      <button class="tab-btn" id="tab-series" onclick="switchTab('series')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
+          <polyline points="17 2 12 7 7 2"></polyline>
+        </svg>
+        Web Series
       </button>
       <button class="tab-btn" id="tab-watchlist" onclick="switchTab('watchlist')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -728,6 +771,101 @@
       <button id="load-more-btn" onclick="loadMore()" style="display:none;">Load More Movies</button>
     </div>
 
+    <!-- WEB SERIES VIEW (hidden by default) -->
+    <div id="series-view" style="display:none;">
+      <!-- Search Bar -->
+      <div class="search-container">
+        <div class="search-wrapper">
+          <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="series-search-input" placeholder="Search for a web series...">
+        </div>
+        <button onclick="loadSeries()">Search</button>
+      </div>
+
+      <!-- Filters -->
+      <div class="filters">
+        <div class="filter-group">
+          <label for="series-category">Show</label>
+          <select id="series-category">
+            <option value="">Any Category</option>
+            <option value="top_rated">Top Rated</option>
+            <option value="popular">Popular</option>
+            <option value="airing_today">Airing Today</option>
+            <option value="on_the_air">On The Air</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="series-genre">Genre</label>
+          <select id="series-genre">
+            <option value="">Any</option>
+            <option value="10759">Action &amp; Adventure</option>
+            <option value="16">Animation</option>
+            <option value="35">Comedy</option>
+            <option value="80">Crime</option>
+            <option value="99">Documentary</option>
+            <option value="18">Drama</option>
+            <option value="10751">Family</option>
+            <option value="10762">Kids</option>
+            <option value="9648">Mystery</option>
+            <option value="10764">Reality</option>
+            <option value="10765">Sci-Fi &amp; Fantasy</option>
+            <option value="10766">Soap</option>
+            <option value="10768">War &amp; Politics</option>
+            <option value="37">Western</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="series-year">First Aired</label>
+          <select id="series-year">
+            <option value="">Any</option>
+            <option value="2026">2026</option>
+            <option value="2025">2025</option>
+            <option value="2024">2024</option>
+            <option value="2023">2023</option>
+            <option value="2022">2022</option>
+            <option value="2021">2021</option>
+            <option value="2020">2020</option>
+            <option value="2010">2010</option>
+            <option value="2000">2000</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="series-language">Language</label>
+          <select id="series-language">
+            <option value="">Any</option>
+            <option value="en">English</option>
+            <option value="bn">Bengali</option>
+            <option value="hi">Hindi</option>
+            <option value="zh">Chinese</option>
+            <option value="id">Indonesian</option>
+            <option value="ja">Japanese</option>
+            <option value="ko">Korean</option>
+            <option value="ru">Russian</option>
+            <option value="es">Spanish</option>
+            <option value="fr">French</option>
+          </select>
+        </div>
+
+        <button id="series-clear-btn" onclick="clearSeriesFilters()" title="Reset all filters">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+          Clear Filters
+        </button>
+      </div>
+
+      <p id="series-result-count"></p>
+      <div id="series-list"></div>
+      <button id="series-load-more-btn" onclick="loadMoreSeries()" style="display:none;">Load More Series</button>
+    </div>
+
     <!-- WATCHLIST VIEW (hidden by default) -->
         <!-- WATCHLIST VIEW (hidden by default) -->
     <div id="watchlist-view" style="display:none;">
@@ -784,47 +922,82 @@
       updateWatchlistCount();
     }
 
-    function isInWatchlist(movieId) {
-      return getWatchlist().some(m => m.id === movieId);
+    // Entries saved before Web Series existed have no `type`; they are movies.
+    function itemType(item) {
+      return item && item.type === 'series' ? 'series' : 'movie';
+    }
+    function itemTitle(item) {
+      return item.title || item.name || 'Untitled';
+    }
+    function watchKey(id, type = 'movie') {
+      return `${type}-${id}`;
     }
 
-    function addToWatchlist(movie) {
+    // Movie and TV ids can collide on TMDB, so match on id AND type.
+    function isInWatchlist(id, type = 'movie') {
+      return getWatchlist().some(m => m.id === id && itemType(m) === type);
+    }
+
+    function addToWatchlist(item, type = 'movie') {
       const list = getWatchlist();
-      if (!list.some(m => m.id === movie.id)) {
-        // Store only essential fields to keep localStorage small
+      if (isInWatchlist(item.id, type)) return;
+      // Store only essential fields to keep localStorage small
+      if (type === 'series') {
         list.push({
-          id: movie.id,
-          title: movie.title,
-          poster_path: movie.poster_path,
-          vote_average: movie.vote_average,
-          release_date: movie.release_date,
-          original_language: movie.original_language,
-          genre_ids: movie.genre_ids,
-          overview: movie.overview
+          type: 'series',
+          id: item.id,
+          name: item.name,
+          poster_path: item.poster_path,
+          vote_average: item.vote_average,
+          first_air_date: item.first_air_date,
+          original_language: item.original_language,
+          genre_ids: item.genre_ids,
+          overview: item.overview,
+          number_of_seasons: item.number_of_seasons ?? null,
+          number_of_episodes: item.number_of_episodes ?? null,
+          status: item.status || null
         });
-        saveWatchlist(list);
-        showToast(`Added "${movie.title}" to watchlist`);
+      } else {
+        list.push({
+          type: 'movie',
+          id: item.id,
+          title: item.title,
+          poster_path: item.poster_path,
+          vote_average: item.vote_average,
+          release_date: item.release_date,
+          original_language: item.original_language,
+          genre_ids: item.genre_ids,
+          overview: item.overview
+        });
       }
+      saveWatchlist(list);
+      showToast(`Added "${itemTitle(item)}" to watchlist`);
     }
 
-    function removeFromWatchlist(movieId) {
-      const list = getWatchlist().filter(m => m.id !== movieId);
+    function removeFromWatchlist(id, type = 'movie') {
+      const list = getWatchlist().filter(m => !(m.id === id && itemType(m) === type));
       saveWatchlist(list);
     }
 
-    function toggleWatchlist(event, movie) {
+    function toggleWatchlist(event, item, type = 'movie') {
       event.stopPropagation();
-      if (isInWatchlist(movie.id)) {
-        removeFromWatchlist(movie.id);
-        showToast(`Removed "${movie.title}" from watchlist`);
+      if (isInWatchlist(item.id, type)) {
+        removeFromWatchlist(item.id, type);
+        showToast(`Removed "${itemTitle(item)}" from watchlist`);
       } else {
-        addToWatchlist(movie);
+        addToWatchlist(item, type);
       }
-      // Update button visual on all instances of this movie
-      document.querySelectorAll(`.watchlist-btn[data-id="${movie.id}"]`).forEach(btn => {
-        btn.classList.toggle('added', isInWatchlist(movie.id));
-        btn.innerHTML = isInWatchlist(movie.id) ? checkIconSVG() : plusIconSVG();
+      // Update button visual on all instances of this title
+      const inList = isInWatchlist(item.id, type);
+      document.querySelectorAll(`.watchlist-btn[data-key="${watchKey(item.id, type)}"]`).forEach(btn => {
+        btn.classList.toggle('added', inList);
+        btn.title = inList ? 'Remove from watchlist' : 'Add to watchlist';
+        btn.innerHTML = inList ? checkIconSVG() : plusIconSVG();
       });
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
     function plusIconSVG() {
@@ -853,24 +1026,38 @@
     // ============================================
     // TAB SWITCHING
     // ============================================
+    let seriesLoaded = false;
+
     function switchTab(tab) {
       currentTab = tab;
-      const discoverView = document.getElementById('discover-view');
-      const watchlistView = document.getElementById('watchlist-view');
-      const tabDiscover = document.getElementById('tab-discover');
-      const tabWatchlist = document.getElementById('tab-watchlist');
+      const views = { discover: 'discover-view', series: 'series-view', watchlist: 'watchlist-view' };
+      const tabs = { discover: 'tab-discover', series: 'tab-series', watchlist: 'tab-watchlist' };
 
-      if (tab === 'discover') {
-        discoverView.style.display = 'block';
-        watchlistView.style.display = 'none';
-        tabDiscover.classList.add('active');
-        tabWatchlist.classList.remove('active');
-      } else {
-        discoverView.style.display = 'none';
-        watchlistView.style.display = 'block';
-        tabDiscover.classList.remove('active');
-        tabWatchlist.classList.add('active');
+      Object.keys(views).forEach(key => {
+        document.getElementById(views[key]).style.display = key === tab ? 'block' : 'none';
+        document.getElementById(tabs[key]).classList.toggle('active', key === tab);
+      });
+
+      if (tab === 'watchlist') {
         renderWatchlist();
+      } else if (tab === 'series') {
+        if (!seriesLoaded) {
+          seriesLoaded = true;
+          loadSeries();
+        } else {
+          // Refresh +/check buttons in case the watchlist changed elsewhere
+          document.querySelectorAll('#series-list .watchlist-btn').forEach(btn => {
+            const inList = isInWatchlist(Number(btn.dataset.id), 'series');
+            btn.classList.toggle('added', inList);
+            btn.innerHTML = inList ? checkIconSVG() : plusIconSVG();
+          });
+        }
+      } else if (tab === 'discover') {
+        document.querySelectorAll('#movie-list .watchlist-btn').forEach(btn => {
+          const inList = isInWatchlist(Number(btn.dataset.id), 'movie');
+          btn.classList.toggle('added', inList);
+          btn.innerHTML = inList ? checkIconSVG() : plusIconSVG();
+        });
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -882,7 +1069,7 @@
       if (list.length === 0) return;
 
       const confirmed = confirm(
-        `Are you sure you want to remove all ${list.length} movie${list.length !== 1 ? 's' : ''} from your watchlist?\n\nThis cannot be undone.`
+        `Are you sure you want to remove all ${list.length} title${list.length !== 1 ? 's' : ''} from your watchlist?\n\nThis cannot be undone.`
       );
       
       if (!confirmed) return;
@@ -910,17 +1097,24 @@
               <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
             </svg>
             <h3>Your watchlist is empty</h3>
-            <p>Click the + button on any movie to save it here.</p>
+            <p>Click the + button on any movie or web series to save it here.</p>
           </div>
         `;
         return;
       }
 
-      countText.innerHTML = `<strong>${list.length}</strong> movie${list.length !== 1 ? 's' : ''} in your watchlist`;
-      clearBtn.style.display = 'inline-flex';   // ← ADD THIS LINE
+      const seriesCount = list.filter(item => itemType(item) === 'series').length;
+      const movieCount = list.length - seriesCount;
+      const parts = [];
+      if (movieCount) parts.push(`<strong>${movieCount}</strong> movie${movieCount !== 1 ? 's' : ''}`);
+      if (seriesCount) parts.push(`<strong>${seriesCount}</strong> web series`);
+      countText.innerHTML = `${parts.join(' and ')} in your watchlist`;
+      clearBtn.style.display = 'inline-flex';
       container.innerHTML = '';
-      list.forEach((movie, index) => {
-        const card = buildMovieCard(movie, index, true);
+      list.forEach((item, index) => {
+        const card = itemType(item) === 'series'
+          ? buildSeriesCard(item, index, true)
+          : buildMovieCard(item, index, true);
         container.appendChild(card);
       });
     }
@@ -944,7 +1138,7 @@
         ? `https://image.tmdb.org/t/p/w500${movie.poster_path}` 
         : 'https://via.placeholder.com/300x450/1a1f35/8b95a8?text=No+Image';
 
-      const inList = isInWatchlist(movie.id);
+      const inList = isInWatchlist(movie.id, 'movie');
 
       const movieCard = document.createElement('div');
       movieCard.className = 'movie-card';
@@ -952,7 +1146,7 @@
       movieCard.innerHTML = `
         <div class="poster-wrapper">
           <img src="${posterPath}" alt="${movie.title} Poster" loading="lazy">
-          <button class="watchlist-btn ${inList ? 'added' : ''}" data-id="${movie.id}" 
+          <button class="watchlist-btn ${inList ? 'added' : ''}" data-id="${movie.id}" data-key="${watchKey(movie.id, 'movie')}"
                   title="${inList ? 'Remove from watchlist' : 'Add to watchlist'}">
             ${inList ? checkIconSVG() : plusIconSVG()}
           </button>
@@ -979,8 +1173,8 @@
       // Attach watchlist toggle
       const btn = movieCard.querySelector('.watchlist-btn');
       btn.addEventListener('click', (e) => {
-        toggleWatchlist(e, movie);
-        if (isWatchlistView && !isInWatchlist(movie.id)) {
+        toggleWatchlist(e, movie, 'movie');
+        if (isWatchlistView && !isInWatchlist(movie.id, 'movie')) {
           // If we're in the watchlist view and just removed, re-render
           setTimeout(renderWatchlist, 300);
         }
@@ -1127,6 +1321,205 @@
       } catch (error) {
         console.error("❌ Error:", error);
         loadMoreBtn.textContent = 'Load More Movies';
+        loadMoreBtn.disabled = false;
+      }
+    }
+
+    // ============================================
+    // WEB SERIES VIEW LOGIC
+    // ============================================
+    const tvGenreMap = { 10759: "Action & Adventure", 16: "Animation", 35: "Comedy", 80: "Crime", 99: "Documentary", 18: "Drama", 10751: "Family", 10762: "Kids", 9648: "Mystery", 10763: "News", 10764: "Reality", 10765: "Sci-Fi & Fantasy", 10766: "Soap", 10767: "Talk", 10768: "War & Politics", 37: "Western" };
+
+    let seriesPage = 1;
+    let seriesTotalPages = 1;
+    let seriesTotalResults = 0;
+
+    document.getElementById('series-search-input').addEventListener('keypress', function (e) {
+      if (e.key === 'Enter') loadSeries();
+    });
+
+    function buildSeriesUrl(page) {
+      const search = document.getElementById('series-search-input').value.trim();
+      if (search) return `/api/series?search=${encodeURIComponent(search)}&page=${page}`;
+
+      const category = document.getElementById('series-category').value;
+      const genre = document.getElementById('series-genre').value;
+      const year = document.getElementById('series-year').value;
+      const language = document.getElementById('series-language').value;
+
+      let url = `/api/series?page=${page}`;
+      if (category) url += `&category=${category}`;
+      if (genre) url += `&genre=${genre}`;
+      if (year) url += `&year=${year}`;
+      if (language) url += `&language=${language}`;
+      return url;
+    }
+
+    function clearSeriesFilters() {
+      document.getElementById('series-search-input').value = '';
+      document.getElementById('series-category').value = '';
+      document.getElementById('series-genre').value = '';
+      document.getElementById('series-year').value = '';
+      document.getElementById('series-language').value = '';
+      loadSeries();
+    }
+
+    function seasonsEpisodesText(show) {
+      const s = show.number_of_seasons;
+      const e = show.number_of_episodes;
+      if (s == null && e == null) return '';
+      const parts = [];
+      if (s != null) parts.push(`${s} Season${s !== 1 ? 's' : ''}`);
+      if (e != null) parts.push(`${e} Ep${e !== 1 ? 's' : ''}`);
+      return parts.join(' · ');
+    }
+
+    function buildSeriesCard(show, index, isWatchlistView = false) {
+      const firstAirYear = show.first_air_date ? show.first_air_date.split('-')[0] : 'N/A';
+      const activeGenreFilter = document.getElementById('series-genre')?.value || '';
+
+      let genreIds = show.genre_ids || [];
+      if (activeGenreFilter && genreIds.includes(parseInt(activeGenreFilter))) {
+        genreIds = [parseInt(activeGenreFilter), ...genreIds.filter(id => id !== parseInt(activeGenreFilter))];
+      }
+      const genres = genreIds.slice(0, 2).map(id => tvGenreMap[id] || genreMap[id] || "Unknown").join(', ') || 'Unknown';
+
+      const lang = languageMap[show.original_language] || (show.original_language || 'N/A').toUpperCase();
+      const rating = (show.vote_average || 0).toFixed(1);
+      const posterPath = show.poster_path
+        ? `https://image.tmdb.org/t/p/w500${show.poster_path}`
+        : 'https://via.placeholder.com/300x450/1a1f35/8b95a8?text=No+Image';
+      const seasonsText = seasonsEpisodesText(show);
+      const name = escapeHtml(show.name || show.title || 'Untitled');
+
+      const inList = isInWatchlist(show.id, 'series');
+
+      const card = document.createElement('div');
+      card.className = 'movie-card';
+      card.style.animationDelay = `${Math.min(index * 30, 300)}ms`;
+      card.innerHTML = `
+        <div class="poster-wrapper">
+          <img src="${posterPath}" alt="${name} Poster" loading="lazy">
+          <button class="watchlist-btn ${inList ? 'added' : ''}" data-id="${show.id}" data-key="${watchKey(show.id, 'series')}"
+                  title="${inList ? 'Remove from watchlist' : 'Add to watchlist'}">
+            ${inList ? checkIconSVG() : plusIconSVG()}
+          </button>
+          <div class="rating-badge">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            </svg>
+            ${rating}
+          </div>
+          <div class="type-badge">Series</div>
+        </div>
+        <div class="movie-info">
+          <h3>${name}</h3>
+          <div class="movie-meta">
+            <span class="pill">📅 ${firstAirYear}</span>
+            <span class="pill">🌐 ${escapeHtml(lang)}</span>
+          </div>
+          ${seasonsText ? `
+          <div class="movie-meta">
+            <span class="pill series-pill">📺 ${seasonsText}</span>
+            ${show.status ? `<span class="pill">${escapeHtml(show.status)}</span>` : ''}
+          </div>` : ''}
+          <div class="movie-meta" style="margin-bottom: 10px;">
+            <span class="pill genre-pill">🎭 ${escapeHtml(genres)}</span>
+          </div>
+          <p>${escapeHtml(show.overview || 'No description available.')}</p>
+        </div>
+      `;
+
+      const btn = card.querySelector('.watchlist-btn');
+      btn.addEventListener('click', (e) => {
+        toggleWatchlist(e, show, 'series');
+        if (isWatchlistView && !isInWatchlist(show.id, 'series')) {
+          setTimeout(renderWatchlist, 300);
+        }
+      });
+
+      return card;
+    }
+
+    function renderSeries(shows, append = false) {
+      const list = document.getElementById('series-list');
+      if (!append) list.innerHTML = '';
+      shows.forEach((show, index) => list.appendChild(buildSeriesCard(show, index, false)));
+    }
+
+    function showSeriesEmptyState(message, isError = false) {
+      document.getElementById('series-list').innerHTML = `
+        <div class="empty-state ${isError ? 'error' : ''}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
+            <polyline points="17 2 12 7 7 2"></polyline>
+          </svg>
+          <h3>${isError ? 'Oops!' : 'No web series found'}</h3>
+          <p>${escapeHtml(message)}</p>
+        </div>
+      `;
+    }
+
+    async function loadSeries() {
+      seriesLoaded = true;
+      seriesPage = 1;
+      const list = document.getElementById('series-list');
+      const loadMoreBtn = document.getElementById('series-load-more-btn');
+      const countEl = document.getElementById('series-result-count');
+
+      showSkeleton(list, 10);
+      loadMoreBtn.style.display = 'none';
+      countEl.textContent = '';
+
+      try {
+        const response = await fetch(buildSeriesUrl(1));
+        const data = await parseResponse(response);
+
+        if (!data.results || data.results.length === 0) {
+          showSeriesEmptyState('Try adjusting your filters or search for something else.');
+          return;
+        }
+
+        seriesTotalPages = data.total_pages || 1;
+        seriesTotalResults = data.total_results || 0;
+
+        renderSeries(data.results);
+        countEl.innerHTML = `Showing <strong>1–${data.results.length}</strong> of <strong>${seriesTotalResults.toLocaleString()}</strong> web series`;
+
+        if (seriesPage < seriesTotalPages) loadMoreBtn.style.display = 'block';
+      } catch (error) {
+        console.error("❌ Error:", error);
+        showSeriesEmptyState(error.message, true);
+      }
+    }
+
+    async function loadMoreSeries() {
+      if (seriesPage >= seriesTotalPages) return;
+      seriesPage++;
+
+      const loadMoreBtn = document.getElementById('series-load-more-btn');
+      const countEl = document.getElementById('series-result-count');
+      loadMoreBtn.textContent = 'Loading...';
+      loadMoreBtn.disabled = true;
+
+      try {
+        const response = await fetch(buildSeriesUrl(seriesPage));
+        const data = await parseResponse(response);
+
+        renderSeries(data.results || [], true);
+        const shown = document.querySelectorAll('#series-list .movie-card').length;
+        countEl.innerHTML = `Showing <strong>${shown}</strong> of <strong>${seriesTotalResults.toLocaleString()}</strong> web series`;
+
+        if (seriesPage >= seriesTotalPages) {
+          loadMoreBtn.style.display = 'none';
+        } else {
+          loadMoreBtn.textContent = 'Load More Series';
+          loadMoreBtn.disabled = false;
+        }
+      } catch (error) {
+        console.error("❌ Error:", error);
+        seriesPage--;
+        loadMoreBtn.textContent = 'Load More Series';
         loadMoreBtn.disabled = false;
       }
     }
